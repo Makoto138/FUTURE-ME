@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Future me</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: "MS PMincho", serif;
+  background: #e9ecef;
+  display: flex;
+  justify-content: center;
+}
+
+.wrapper {
+  width: 90%;
+  max-width: 420px;
+  margin-top: 60px;
+  text-align: center;
+}
+
+/* タイトル中央＆強化 */
+.main-title {
+  font-size: 32px;
+  font-weight: bold;
+  font-style: italic;
+  letter-spacing: 3px;
+}
+
+.sub-title {
+  font-size: 14px;
+  color: #666;
+  font-style: italic;
+  margin-bottom: 25px;
+}
+
+/* カード */
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+  text-align: left;
+}
+
+/* 入力修正（はみ出し防止） */
+input {
+  width: 100%;
+  padding: 14px;
+  margin-top: 6px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  font-size: 16px;
+  box-sizing: border-box; /* ← これが重要 */
+}
+
+/* ボタン */
+button {
+  width: 100%;
+  padding: 16px;
+  background: #212529;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+  <div class="main-title">FUTURE ME</div>
+  <div class="sub-title">登録不要ですぐにあなたの未来を可視化</div>
+
+  <div class="card">
+    <label>現在の貯金額</label>
+    <input type="text" id="saving" oninput="formatNumber(this)">
+
+    <label>食費</label>
+    <input type="text" id="food" oninput="formatNumber(this)">
+
+    <label>遊び</label>
+    <input type="text" id="fun" oninput="formatNumber(this)">
+
+    <label>その他</label>
+    <input type="text" id="other" oninput="formatNumber(this)">
+  </div>
+
+  <button onclick="calculate()">未来を確認する</button>
+
+</div>
+
+<script>
+// カンマ付ける処理
+function formatNumber(el){
+  let value = el.value.replace(/,/g, "");
+  if(!isNaN(value) && value !== ""){
+    el.value = Number(value).toLocaleString();
+  }
+}
+
+// カンマ外して計算
+function getNumber(id){
+  return Number(document.getElementById(id).value.replace(/,/g, "")) || 0;
+}
+
+function calculate() {
+  const saving = getNumber("saving");
+  const food = getNumber("food");
+  const fun = getNumber("fun");
+  const other = getNumber("other");
+
+  const total = food + fun + other;
+  const remaining = saving - total;
+
+  let history = JSON.parse(localStorage.getItem("history")) || [];
+
+  const record = {
+    date: new Date().toLocaleDateString(),
+    expense: total,
+    remaining: remaining,
+    food: food,
+    fun: fun,
+    other: other
+  };
+
+  history.push(record);
+
+  localStorage.setItem("history", JSON.stringify(history));
+  localStorage.setItem("expense", total);
+  localStorage.setItem("remaining", remaining);
+
+  location.href = "result.html";
+}
+</script>
+
+</body>
+</html>

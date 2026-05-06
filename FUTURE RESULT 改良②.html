@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Future me</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: "MS PMincho", serif;
+  background: #e9ecef;
+  display: flex;
+  justify-content: center;
+}
+
+.container {
+  width: 90%;
+  max-width: 420px;
+  margin-top: 40px;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 15px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+}
+
+.header {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+.loss {
+  font-size: 28px;
+  font-weight: bold;
+  color: #d90429;
+}
+
+.remain {
+  font-size: 18px;
+  margin-top: 10px;
+}
+
+.chart {
+  display: flex;
+  justify-content: center;
+}
+
+.comment {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+#history div {
+  padding: 8px;
+  border-bottom: 1px solid #eee;
+  font-size: 13px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  background: #212529;
+  color: white;
+  border: none;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- A/Bコピー -->
+  <div class="card">
+    <div class="header" id="copy"></div>
+    <div class="loss" id="loss"></div>
+  </div>
+
+  <!-- 残高 -->
+  <div class="card">
+    <div class="header">来月への持ち越し</div>
+    <div class="remain" id="remain"></div>
+  </div>
+
+  <!-- 円グラフ -->
+  <div class="card">
+    <div class="header">支出の割合</div>
+    <div class="chart">
+      <canvas id="pie" width="220" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- 推移グラフ -->
+  <div class="card">
+    <div class="header">支出の推移</div>
+    <canvas id="line" width="300" height="150"></canvas>
+  </div>
+
+  <!-- コメント -->
+  <div class="card">
+    <div class="header">改善提案</div>
+    <div class="comment" id="comment"></div>
+  </div>
+
+  <!-- 履歴 -->
+  <div class="card">
+    <div class="header">履歴</div>
+    <div id="history"></div>
+  </div>
+
+  <button onclick="back()">戻る</button>
+
+</div>
+
+<script>
+const expense = Number(localStorage.getItem("expense"));
+const remaining = Number(localStorage.getItem("remaining"));
+const historyData = JSON.parse(localStorage.getItem("history")) || [];
+const total = expense + remaining;
+
+// ===== A/Bテスト =====
+const patterns = [
+  "あなたの未来から、すでに",
+  "このままだと、あなたは"
+];
+document.getElementById("copy").innerText =
+  patterns[Math.floor(Math.random()*patterns.length)];
+
+// ===== 表示 =====
+document.getElementById("loss").innerText =
+  "あなたはすでに" + expense.toLocaleString() + "円失う予定です";
+
+document.getElementById("remain").innerText =
+  remaining.toLocaleString() + "円 残ります";
+
+// ===== 円グラフ =====
+const pie = document.getElementById("pie").getContext("2d");
+const ratio = expense / total;
+
+pie.beginPath();
+pie.moveTo(110,110);
+pie.arc(110,110,90,0,Math.PI*2*ratio);
+pie.fillStyle = "#d90429";
+pie.fill();
+
+pie.beginPath();
+pie.moveTo(110,110);
+pie.arc(110,110,90,Math.PI*2*ratio,Math.PI*2);
+pie.fillStyle = "#ced4da";
+pie.fill();
+
+// ===== 推移グラフ =====
+const line = document.getElementById("line").getContext("2d");
+const values = historyData.map(h => h.expense);
+const max = Math.max(...values, 1);
+
+values.forEach((v, i) => {
+  const x = i * 40 + 20;
+  const y = 140 - (v / max * 120);
+
+  line.fillRect(x, y, 6, 6);
+
+  if(i > 0){
+    const prevY = 140 - (values[i-1] / max * 120);
+    line.beginPath();
+    line.moveTo((i-1)*40+20, prevY);
+    line.lineTo(x, y);
+    line.stroke();
+  }
+});
+
+// ===== 改善提案 =====
+const latest = historyData[historyData.length - 1];
+
+let maxCategory = "";
+let maxValue = Math.max(latest.food, latest.fun, latest.other);
+
+if(latest.fun === maxValue){
+  maxCategory = "遊び";
+}else if(latest.food === maxValue){
+  maxCategory = "食費";
+}else{
+  maxCategory = "その他";
+}
+
+let trend = "";
+if(historyData.length > 1){
+  const prev = historyData[historyData.length - 2];
+  trend = latest.expense > prev.expense ? "前回より支出が増えています。" : "前回より改善しています。";
+}
+
+const avg = historyData.reduce((sum, h) => sum + h.expense, 0) / historyData.length;
+const avgComment = latest.expense > avg ? "平均より支出が多い状態です。" : "平均より良いペースです。";
+
+let reduced = Math.floor(maxValue * 0.2);
+let newRemaining = latest.remaining + reduced;
+
+let finalComment =
+  maxCategory + "の支出が最も大きいです。 " +
+  trend + " " +
+  avgComment + " " +
+  maxCategory + "を20%削減すると約" +
+  reduced.toLocaleString() + "円節約でき、残高は" +
+  newRemaining.toLocaleString() + "円になります。";
+
+if(latest.expense > latest.remaining){
+  finalComment += " 現在は赤字傾向です。優先的に見直しが必要です。";
+}
+
+document.getElementById("comment").innerText = finalComment;
+
+// ===== 履歴表示 =====
+const historyDiv = document.getElementById("history");
+
+historyData.slice().reverse().forEach(item => {
+  const div = document.createElement("div");
+  div.innerText =
+    item.date + " ｜ -" + item.expense.toLocaleString() + "円 / 残り " + item.remaining.toLocaleString() + "円";
+  historyDiv.appendChild(div);
+});
+
+function back(){
+  location.href = "index.html";
+}
+</script>
+
+</body>
+</html>
